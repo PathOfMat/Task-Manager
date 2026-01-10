@@ -16,13 +16,15 @@ class Employee:
         self.hours_worked += hours
 
     def calculate_pay(self):
+        if self.salary is None:  # Проверка на наличие зарплаты
+            return 0
         return (self.salary / 160) * self.hours_worked
 
     def add_task(self, task):
         self.tasks.append(task)
 
     def remove_task(self, task):
-        if task in self.tasks:
+        if task in self.tasks:  # Проверка, есть ли задача в списке перед удалением
             self.tasks.remove(task)
 
     def get_task_info(self):
@@ -41,8 +43,8 @@ class Employee:
     @staticmethod
     def from_dict(data):
         employee = Employee(data['employee_id'], data['name'], data['position'], data['salary'])
-        employee.hours_worked = data.get('hours_worked', 0)
-        employee.tasks = [Task.from_dict(task) for task in data.get('tasks', [])]
+        employee.hours_worked = data.get('hours_worked', 0)  # Используем get для избежания KeyError
+        employee.tasks = [Task.from_dict(task) for task in data.get('tasks', [])]  # Используем get для избежания KeyError
         return employee
 
 
@@ -56,14 +58,14 @@ class Task:
 
     def assign_employee(self, employee):
         if self.assigned_employee:
-            self.assigned_employee.remove_task(self)
+            self.assigned_employee.remove_task(self)  # Удаляем задачу у ранее назначенного сотрудника
         self.assigned_employee = employee
         employee.add_task(self)
 
     def unassign_employee(self):
         if self.assigned_employee:
-            self.assigned_employee.remove_task(self)
-            self.assigned_employee = None
+            self.assigned_employee.remove_task(self)  # Удаляем задачу у сотрудника
+            self.assigned_employee = None  # Снимаем назначение с сотрудника
 
     def mark_complete(self):
         self.status = "Завершено"
@@ -108,7 +110,7 @@ class TimeTrackingApp:
         self.output_listbox.config(yscrollcommand=self.scrollbar.set)
         self.scrollbar.config(command=self.output_listbox.yview)
 
-        # First column buttons
+        # Кнопки в первом столбце
         self.add_employee_button = tk.Button(self.button_frame, text="Добавить сотрудника", command=self.add_employee)
         self.add_employee_button.grid(row=0, column=0, sticky="ew")
 
@@ -118,7 +120,7 @@ class TimeTrackingApp:
         self.add_hours_button = tk.Button(self.button_frame, text="Добавить часы", command=self.add_hours)
         self.add_hours_button.grid(row=2, column=0, sticky="ew")
 
-        # Second column buttons
+        # Кнопки во втором столбце
         self.assign_task_button = tk.Button(self.button_frame, text="Назначить задачу", command=self.assign_task)
         self.assign_task_button.grid(row=3, column=1, sticky="ew")
 
@@ -151,9 +153,12 @@ class TimeTrackingApp:
 
     def add_employee(self):
         name = simpledialog.askstring("Имя", "Введите имя сотрудника:")
+        if not name:  # Проверка на пустое имя
+            messagebox.showwarning("Ошибка", "Имя сотрудника не может быть пустым.")
+            return
         position = simpledialog.askstring("Должность", "Введите должность сотрудника:")
         salary = simpledialog.askfloat("Зарплата", "Введите зарплату сотрудника:")
-        employee_id = len(self.employees) + 1
+        employee_id = len(self.employees) + 1  # Генерация уникального ID
         employee = Employee(employee_id, name, position, salary)
         self.employees.append(employee)
         self.save_data()
@@ -161,8 +166,11 @@ class TimeTrackingApp:
 
     def add_task(self):
         title = simpledialog.askstring("Название задачи", "Введите название задачи:")
+        if not title:  # Проверка на пустое название задачи
+            messagebox.showwarning("Ошибка", "Название задачи не может быть пустым.")
+            return
         description = simpledialog.askstring("Описание задачи", "Введите описание задачи:")
-        task_id = len(self.tasks) + 1
+        task_id = len(self.tasks) + 1  # Генерация уникального ID
         task = Task(task_id, title, description)
         self.tasks.append(task)
         self.save_data()
@@ -186,9 +194,9 @@ class TimeTrackingApp:
 
         if task:
             if task.assigned_employee:
-                task.assigned_employee.remove_task(task)
+                task.assigned_employee.remove_task(task)  # Удаляем задачу у сотрудника
             task.mark_complete()
-            task.unassign_employee()
+            task.unassign_employee()  # Снимаем назначение с сотрудника
             self.save_data()
             messagebox.showinfo("Успех", f"Задача '{task_title}' завершена.")
         else:
