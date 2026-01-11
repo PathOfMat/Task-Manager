@@ -1,108 +1,16 @@
 import tkinter as tk
 from tkinter import messagebox, simpledialog, Listbox, Frame, Scrollbar
-import json
-import os
-import matplotlib.pyplot as plt
-
-class Employee:
-    def __init__(self, employee_id, name, position, salary):
-        self.employee_id = employee_id
-        self.name = name
-        self.position = position
-        self.salary = salary
-        self.hours_worked = 0
-        self.tasks = []
-        self.completed_tasks = 0  # Статистика по выполненным задачам
-
-    def add_hours(self, hours):
-        self.hours_worked += hours
-
-    def calculate_pay(self):
-        if self.salary is None:  # Проверка на наличие зарплаты
-            return 0
-        return (self.salary / 160) * self.hours_worked
-
-    def add_task(self, task):
-        self.tasks.append(task)
-
-    def remove_task(self, task):
-        if task in self.tasks:  # Проверка, есть ли задача в списке перед удалением
-            self.tasks.remove(task)
-            self.completed_tasks += 1  # Увеличиваем счетчик выполненных задач
-
-    def reset_statistics(self):
-        self.hours_worked = 0
-        self.completed_tasks = 0
-
-    def get_task_info(self):
-        return [f"{task.title}: {task.status}" for task in self.tasks]
-
-    def to_dict(self):
-        return {
-            "employee_id": self.employee_id,
-            "name": self.name,
-            "position": self.position,
-            "salary": self.salary,
-            "hours_worked": self.hours_worked,
-            "completed_tasks": self.completed_tasks,
-            "tasks": [task.to_dict() for task in self.tasks]
-        }
-
-    @staticmethod
-    def from_dict(data):
-        employee = Employee(data['employee_id'], data['name'], data['position'], data['salary'])
-        employee.hours_worked = data.get('hours_worked', 0)  # Используем get для избежания KeyError
-        employee.completed_tasks = data.get('completed_tasks', 0)  # Получаем количество выполненных задач
-        employee.tasks = [Task.from_dict(task) for task in data.get('tasks', [])]  # Используем get для избежания KeyError
-        return employee
-
-
-class Task:
-    def __init__(self, task_id, title, description):
-        self.task_id = task_id
-        self.title = title
-        self.description = description
-        self.status = "В процессе"
-        self.assigned_employee = None
-
-    def assign_employee(self, employee):
-        if self.assigned_employee:
-            self.assigned_employee.remove_task(self)  # Удаляем задачу у ранее назначенного сотрудника
-        self.assigned_employee = employee
-        employee.add_task(self)
-
-    def unassign_employee(self):
-        if self.assigned_employee:
-            self.assigned_employee.remove_task(self)  # Удаляем задачу у сотрудника
-            self.assigned_employee = None  # Снимаем назначение с сотрудника
-
-    def mark_complete(self):
-        self.status = "Завершено"
-
-    def to_dict(self):
-        return {
-            "task_id": self.task_id,
-            "title": self.title,
-            "description": self.description,
-            "status": self.status,
-            "assigned_employee": self.assigned_employee.employee_id if self.assigned_employee else None
-        }
-
-    @staticmethod
-    def from_dict(data):
-        task = Task(data['task_id'], data['title'], data['description'])
-        task.status = data['status']
-        return task
-
+from models import Employee, Task
+from storage import load_data, save_data
+from analysis import visualize_data
 
 class TimeTrackingApp:
     def __init__(self, master):
         self.master = master
         master.title("Учет рабочего времени и задач")
 
-        self.employees = []
-        self.tasks = []
-        self.load_data()
+        self.employees = self.load_employees()  # Загрузка сотрудников
+        self.tasks = self.load_tasks()  # Загрузка задач
 
         self.button_frame = Frame(master)
         self.button_frame.pack(side=tk.LEFT, padx=10)
@@ -142,41 +50,35 @@ class TimeTrackingApp:
         self.reset_all_stats_button = tk.Button(self.button_frame, text="Сбросить статистику всех", command=self.reset_all_statistics)
         self.reset_all_stats_button.grid(row=6, column=0, sticky="ew")
 
+        self.visualize_data_button = tk.Button(self.button_frame, text="Визуализировать данные", command=self.visualize_data)
+        self.visualize_data_button.grid(row=7, column=0, sticky="ew")
+
         self.show_employees_button = tk.Button(self.button_frame, text="Показать сотрудников", command=self.show_employees)
         self.show_employees_button.grid(row=0, column=1, sticky="ew")
 
         self.show_tasks_button = tk.Button(self.button_frame, text="Показать активные задачи", command=self.show_active_tasks)
         self.show_tasks_button.grid(row=1, column=1, sticky="ew")
 
-        self.visualize_data_button = tk.Button(self.button_frame, text="Визуализировать данные", command=self.visualize_data)
-        self.visualize_data_button.grid(row=2, column=1, sticky="ew")
+    def load_employees(self):
+        employees_data = load_data('data/employees.json')
+        return [Employee.from_dict(emp) for emp in employees_data]
 
-    def load_data(self):
-        if os.path.exists('employees.json'):
-            with open('employees.json', 'r') as f:
-                employees_data = json.load(f)
-                self.employees = [Employee.from_dict(emp) for emp in employees_data]
-
-        if os.path.exists('tasks.json'):
-            with open('tasks.json', 'r') as f:
-                tasks_data = json.load(f)
-                self.tasks = [Task.from_dict(task) for task in tasks_data]
+    def load_tasks(self):
+        tasks_data = load_data('data/tasks.json')
+        return [Task.from_dict(task) for task in tasks_data]
 
     def save_data(self):
-        with open('employees.json', 'w') as f:
-            json.dump([emp.to_dict() for emp in self.employees], f)
-
-        with open('tasks.json', 'w') as f:
-            json.dump([task.to_dict() for task in self.tasks], f)
+        save_data('data/employees.json', [emp.to_dict() for emp in self.employees])
+        save_data('data/tasks.json', [task.to_dict() for task in self.tasks])
 
     def add_employee(self):
         name = simpledialog.askstring("Имя", "Введите имя сотрудника:")
-        if not name:  # Проверка на пустое имя
+        if not name:
             messagebox.showwarning("Ошибка", "Имя сотрудника не может быть пустым.")
             return
         position = simpledialog.askstring("Должность", "Введите должность сотрудника:")
         salary = simpledialog.askfloat("Зарплата", "Введите зарплату сотрудника:")
-        employee_id = len(self.employees) + 1  # Генерация уникального ID
+        employee_id = len(self.employees) + 1
         employee = Employee(employee_id, name, position, salary)
         self.employees.append(employee)
         self.save_data()
@@ -184,11 +86,11 @@ class TimeTrackingApp:
 
     def add_task(self):
         title = simpledialog.askstring("Название задачи", "Введите название задачи:")
-        if not title:  # Проверка на пустое название задачи
+        if not title:
             messagebox.showwarning("Ошибка", "Название задачи не может быть пустым.")
             return
         description = simpledialog.askstring("Описание задачи", "Введите описание задачи:")
-        task_id = len(self.tasks) + 1  # Генерация уникального ID
+        task_id = len(self.tasks) + 1
         task = Task(task_id, title, description)
         self.tasks.append(task)
         self.save_data()
@@ -212,9 +114,9 @@ class TimeTrackingApp:
 
         if task:
             if task.assigned_employee:
-                task.assigned_employee.remove_task(task)  # Удаляем задачу у сотрудника
+                task.assigned_employee.remove_task(task)
             task.mark_complete()
-            task.unassign_employee()  # Снимаем назначение с сотрудника
+            task.unassign_employee()
             self.save_data()
             messagebox.showinfo("Успех", f"Задача '{task_title}' завершена.")
         else:
@@ -242,6 +144,9 @@ class TimeTrackingApp:
 
     def reset_employee_statistics(self):
         employee_name = simpledialog.askstring("Сброс статистики", "Введите имя сотрудника для сброса статистики:")
+        if not employee_name:
+            messagebox.showwarning("Ошибка", "Имя сотрудника не может быть пустым.")
+            return
         employee = next((emp for emp in self.employees if emp.name == employee_name), None)
 
         if employee:
@@ -272,37 +177,4 @@ class TimeTrackingApp:
             self.output_listbox.insert(tk.END, f"ID: {task.task_id}, Задача: {task.title}, Статус: {task.status}, Назначен: {assigned_employee}")
 
     def visualize_data(self):
-        employee_names = [employee.name for employee in self.employees]
-        completed_tasks = [employee.completed_tasks for employee in self.employees]
-        hours_worked = [employee.hours_worked for employee in self.employees]
-        salaries = [employee.calculate_pay() for employee in self.employees]
-
-        # Создаем график
-        fig, ax = plt.subplots(3, 1, figsize=(10, 15))
-
-        # График выполненных задач
-        ax[0].bar(employee_names, completed_tasks, color='blue')
-        ax[0].set_title('Количество выполненных задач')
-        ax[0].set_ylabel('Выполненные задачи')
-        ax[0].set_xticklabels(employee_names, rotation=45)
-
-        # График отработанного времени
-        ax[1].bar(employee_names, hours_worked, color='green')
-        ax[1].set_title('Отработанное время (часы)')
-        ax[1].set_ylabel('Часы')
-        ax[1].set_xticklabels(employee_names, rotation=45)
-
-        # График заработка
-        ax[2].bar(employee_names, salaries, color='orange')
-        ax[2].set_title('Заработок')
-        ax[2].set_ylabel('Заработок')
-        ax[2].set_xticklabels(employee_names, rotation=45)
-
-        plt.tight_layout()
-        plt.show()
-
-
-if __name__ == "__main__":
-    root = tk.Tk()
-    app = TimeTrackingApp(root)
-    root.mainloop()
+        visualize_data(self.employees)  # Визуализация данных с помощью функции из analysis.py

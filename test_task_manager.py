@@ -1,5 +1,5 @@
 import unittest
-from task_manager import Employee, Task  # Импортируйте классы из вашего основного файла
+from models import Employee, Task  # Импортируйте классы из вашего основного файла
 
 class TestEmployee(unittest.TestCase):
 
