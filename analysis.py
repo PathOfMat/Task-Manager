@@ -8,7 +8,7 @@ def visualize_data(employees):
     salaries = [employee.calculate_pay() for employee in employees]
 
     # Создаем график
-    fig, ax = plt.subplots(3, 1, figsize=(10, 15))
+    fig, ax = plt.subplots(3, 1, figsize=(8, 10))
 
     # График выполненных задач
     ax[0].bar(employee_names, completed_tasks, color='blue')

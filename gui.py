@@ -18,7 +18,7 @@ class TimeTrackingApp:
         self.output_frame = Frame(master)
         self.output_frame.pack(side=tk.RIGHT, padx=10)
 
-        self.output_listbox = Listbox(self.output_frame, width=70, height=15)
+        self.output_listbox = Listbox(self.output_frame, width=140, height=15)
         self.output_listbox.pack()
 
         self.scrollbar = Scrollbar(self.output_frame)
@@ -37,21 +37,21 @@ class TimeTrackingApp:
         self.add_hours_button = tk.Button(self.button_frame, text="Добавить часы", command=self.add_hours)
         self.add_hours_button.grid(row=2, column=0, sticky="ew")
 
-        # Кнопки во втором столбце
         self.assign_task_button = tk.Button(self.button_frame, text="Назначить задачу", command=self.assign_task)
         self.assign_task_button.grid(row=3, column=0, sticky="ew")
 
         self.complete_task_button = tk.Button(self.button_frame, text="Завершить задачу", command=self.complete_task)
         self.complete_task_button.grid(row=4, column=0, sticky="ew")
 
+        # Кнопки во втором столбце
         self.reset_employee_stats_button = tk.Button(self.button_frame, text="Сбросить статистику сотрудника", command=self.reset_employee_statistics)
-        self.reset_employee_stats_button.grid(row=5, column=0, sticky="ew")
+        self.reset_employee_stats_button.grid(row=3, column=1, sticky="ew")
 
         self.reset_all_stats_button = tk.Button(self.button_frame, text="Сбросить статистику всех", command=self.reset_all_statistics)
-        self.reset_all_stats_button.grid(row=6, column=0, sticky="ew")
+        self.reset_all_stats_button.grid(row=4, column=1, sticky="ew")
 
         self.visualize_data_button = tk.Button(self.button_frame, text="Визуализировать данные", command=self.visualize_data)
-        self.visualize_data_button.grid(row=7, column=0, sticky="ew")
+        self.visualize_data_button.grid(row=2, column=1, sticky="ew")
 
         self.show_employees_button = tk.Button(self.button_frame, text="Показать сотрудников", command=self.show_employees)
         self.show_employees_button.grid(row=0, column=1, sticky="ew")
